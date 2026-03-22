@@ -7,6 +7,7 @@ from src.core.assistants.prompts.responsabilities_prompt import RESPONSIBILITIES
 from src.core.apps.terminal_agent.terminal_style import print_tool_usage, print_tool_response
 from src.core.integrations import MercuryIntegration
 from src.core.integrations.MercuryIntegration import MercuryIntegrationConfiguration
+from src.core.assistants.expert.domain.TradingAssistant import create_trading_agent
 
 NAME = "Finance Assistant"
 DESCRIPTION = "Analyzes financial data and delivers strategic insights. Empowers financial teams with data-driven recommendations."
@@ -63,7 +64,14 @@ def create_finance_agent(
 
     # Add agents
     agents.append(create_support_agent(AgentSharedState(thread_id=1), agent_configuration))
-    
+
+    # Add Trading Assistant sub-agent (only if IB config is provided)
+    if secret.get('IB_PORT'):
+        try:
+            agents.append(create_trading_agent(agent_configuration, AgentSharedState(thread_id=2)))
+        except Exception:
+            pass  # Graceful degradation: skip if IB integration unavailable
+
     return FinanceAssistant(
         name="finance_agent", 
         description=DESCRIPTION,
